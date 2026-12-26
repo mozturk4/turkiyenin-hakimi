@@ -11,36 +11,39 @@ window.TH = window.TH || {};
   const pad = { t: 0, r: 0, b: 0, l: 0 };
   const cam = { x: 2000, y: 850, s: .2 }; let fly = null;
   /* Bölüme bağlı veriler: V.use(bölüm) ile yüklenir */
-  let M = TH.MAP, P = {}, ids = [], CH = null, TM = null, outline, land, halo, bl = [], routes = [], relief = null, seaPair = new Set();
+  let M = TH.MAP, P = {}, ids = [], CH = null, TM = null, outline, land, halo, bl = [], routes = [], seaPair = new Set();
   const THEME = {
-    1: { land: '#f3dca4', coast: '#fff3d0', edge: '#3a1378', ink: '#2b0b5a', line: '#fff', halo: 'rgba(255,255,255,.16)', sea: 'rgba(255,255,255,.8)', tint: null, font: '"Baloo 2",sans-serif', fw: 800 },
-    2: { land: '#8d8a68', coast: '#c9c39a', edge: '#0c120d', ink: '#10170f', line: '#f4eccb', halo: 'rgba(190,225,235,.10)', sea: 'rgba(205,228,232,.6)', tint: '#4b5238', font: '"Saira Stencil One","Baloo 2",sans-serif', fw: 400 }
+    1: { land: '#fbeccb', coast: '#fff8e6', edge: '#5b3a9c', ink: '#2b0b5a', line: '#fff', halo: 'rgba(255,255,255,.16)', sea: 'rgba(255,255,255,.8)', tint: null, font: '"Baloo 2",sans-serif', fw: 800 },
+    2: { land: '#a3a184', coast: '#d3cead', edge: '#0c120d', ink: '#10170f', line: '#f4eccb', halo: 'rgba(190,225,235,.10)', sea: 'rgba(205,228,232,.6)', tint: '#4b5238', font: '"Saira Stencil One","Baloo 2",sans-serif', fw: 400 }
   };
   const cache = {};
   function use(ch) {
     E.use(ch); CH = E.CH; M = CH.map; P = E.P; ids = E.ids; TM = THEME[ch];
     const c = cache[ch] ??= (() => {
       for (const p of M.provinces) p.path = new Path2D(p.d);
-      const im = new Image(); im.onload = () => { im.ok = true; ver++; dirty = true; }; im.src = CH.img;
-      return { outline: new Path2D(M.outline), land: new Path2D(M.land), halo: new Path2D(M.halo || M.outline), bl: M.borders.map(([a, b, d]) => [a, b, new Path2D(d)]), im };
+      return { outline: new Path2D(M.outline), land: new Path2D(M.land), halo: new Path2D(M.halo || M.outline), bl: M.borders.map(([a, b, d]) => [a, b, new Path2D(d)]) };
     })();
-    ({ outline, land, halo, bl } = c); relief = c.im; routes = M.sea || []; seaPair = new Set(routes.flatMap(([a, b]) => [a + '_' + b, b + '_' + a]));
-    V.own = {}; V.troops = {}; V.tier = {}; V.fresh.clear(); V.sel = 0; V.hot = new Set(); fx = []; for (const k in wipes) delete wipes[k]; ver++; dirty = true;
+    ({ outline, land, halo, bl } = c); routes = M.sea || []; seaPair = new Set(routes.flatMap(([a, b]) => [a + '_' + b, b + '_' + a]));
+    V.own = {}; V.troops = {}; V.tier = {}; V.fresh.clear(); V.lock = new Set(); V.nick = {}; V.sel = 0; V.hot = new Set(); fx = []; for (const k in wipes) delete wipes[k]; ver++; dirty = true;
   }
 
   /* ---- Renkler: oyuncunun tonu rakiplere hiç verilmez, komşular farklı aileden seçilir ---- */
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const mix = (a, b, k) => { const A = hex(a), B = hex(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
   let col = {}, lite = {}, deep = {}, grad = {};
-  function palette(meId, ci) {
-    const fam = TH.COLORS.map((c, i) => i).filter(i => i !== ci && !(ci === 2 && i === 7) && !(ci === 7 && i === 2));
+  /* Yumuşak harita tonu: k arttıkça krem beyazına yaklaşır */
+  const soft = (c, k) => mix(c, '#fff4e6', k);
+  /* hum: {il: renk sırası} insan oyuncular. Rakipler daha açık tonda kalır, oyuncular öne çıkar */
+  function palette(hum) {
+    const taken = Object.values(hum), solo = taken.length < 2, ci = taken[0];
+    const fam = TH.COLORS.map((c, i) => i).filter(i => solo ? i !== ci && !(ci === 2 && i === 7) && !(ci === 7 && i === 2) : !taken.includes(i));
     /* koyu tonlar griye değil, kendi ailesinin doygun koyusuna gider */
     const dark = ['#0090b8', '#4d12c4', '#c20080', '#e64a00', '#ffa800', '#0a35c8', '#009a46', '#cf1530'];
     const tones = [(c, f) => c, (c, f) => mix(c, '#ffffff', .24), (c, f) => mix(c, dark[f], .8), (c, f) => mix(c, '#ffffff', .12), (c, f) => mix(c, dark[f], .4), (c, f) => mix(c, '#ffffff', .34), (c, f) => mix(c, dark[f], .6)];
     const got = {}, use = {}; col = {};
     const order = [...ids].sort((a, b) => E.NB[b].length - E.NB[a].length || a - b);
     for (const id of order) {
-      if (id === meId) { col[id] = TH.COLORS[ci][1]; continue; }
+      if (hum[id] !== undefined) { col[id] = soft(TH.COLORS[hum[id]][1], .1); continue; }
       let best, bs = 1e9;
       for (const f of fam) {
         let s = (use[f] || 0) * .35 + ((id * 13 + f * 7) % 5) * .05;
@@ -49,20 +52,21 @@ window.TH = window.TH || {};
       }
       got[id] = best; col[id] = tones[(use[best] = (use[best] || 0) + 1) % tones.length](TH.COLORS[best][1], best);
       if (TM.tint) col[id] = mix(col[id], TM.tint, .38);
+      col[id] = soft(col[id], solo ? .3 : .46);
       const k = use[best]; if (k > 7) col[id] = mix(col[id], TH.COLORS[(best + 1) % 8][1], .1);
     }
-    grad = {}; for (const i of ids) { lite[i] = mix(col[i], '#ffffff', .22); deep[i] = mix(col[i], '#5a10a0', .07); }
+    grad = {}; for (const i of ids) { lite[i] = mix(col[i], '#ffffff', .14); deep[i] = mix(col[i], '#5a10a0', .04); }
   }
   const fillOf = (id, o) => { const k = id + '_' + o; if (!grad[k]) { const b = P[id].b, l = g.createLinearGradient(0, b[1], 0, b[3]); l.addColorStop(0, lite[o]); l.addColorStop(.55, col[o]); l.addColorStop(1, deep[o]); grad[k] = l; } return grad[k]; };
 
   /* ---- Ekranda görünen durum (animasyon bitene kadar gerçek durumun gerisinde kalabilir) ---- */
-  const V = { own: {}, troops: {}, tier: {}, fresh: new Set(), ally: new Set(), sel: 0, hot: new Set(), me: 0, title: true };
+  const V = { own: {}, troops: {}, tier: {}, fresh: new Set(), ally: new Set(), lock: new Set(), nick: {}, sel: 0, hot: new Set(), me: 0, title: true };
   let inPath, outPath, mePath, myIn;
   /* Topraklara katılmış şehir: adı ve iç sınırı silikleşir */
-  const merged = id => V.own[id] === V.me && id !== V.me && !V.fresh.has(id) && !V.title;
+  const merged = id => (V.own[id] === V.me || V.nick[V.own[id]]) && id !== V.own[id] && !V.fresh.has(id) && !V.title;
   function rebuild() {
     inPath = new Path2D(); myIn = new Path2D(); outPath = new Path2D(); mePath = new Path2D();
-    for (const [a, b, p] of bl) { const x = V.own[a], y = V.own[b]; const f = V.fresh.has(a) || V.fresh.has(b); (x !== y || (f && x === V.me) ? outPath : x === V.me ? myIn : inPath).addPath(p); if (x !== y && (x === V.me || y === V.me)) mePath.addPath(p); }
+    for (const [a, b, p] of bl) { const x = V.own[a], y = V.own[b]; const f = V.fresh.has(a) || V.fresh.has(b); (x !== y || (f && x === V.me) ? outPath : x === V.me || V.nick[x] ? myIn : inPath).addPath(p); if (x !== y && (x === V.me || y === V.me)) mePath.addPath(p); }
     ver++; dirty = true;
   }
 
@@ -115,8 +119,7 @@ window.TH = window.TH || {};
     /* kalınlık (oyun tahtası etkisi) */
     const lift = clamp(7 * px, 8, 34); g.save(); g.translate(0, lift); g.fillStyle = TM.edge; g.fill(outline); g.lineWidth = 3 * px; g.strokeStyle = TM.edge; g.stroke(outline); g.restore();
     for (const id of ids) if (seen(P[id])) { const o = V.own[id]; g.fillStyle = merged(id) || id === V.me && !V.title ? col[o] : fillOf(id, o); g.fill(P[id].path); g.strokeStyle = col[o]; g.lineWidth = 1.2 * px; g.stroke(P[id].path); }
-    /* gerçek arazi kabartması: dağlar ve vadiler renklerin üstüne ışık/gölge olarak biner */
-    if (relief.ok) { const b = CH.box; g.imageSmoothingQuality = 'high'; g.drawImage(relief, b[0], b[1], b[2] - b[0], b[3] - b[1]); }
+    if (V.lock.size) { g.fillStyle = 'rgba(74,58,110,.62)'; for (const id of V.lock) g.fill(P[id].path); }
     if (CH.id === 2) tactical(px);
     g.strokeStyle = 'rgba(20,8,40,.38)'; g.lineWidth = 1 * px; g.stroke(inPath); g.strokeStyle = 'rgba(20,8,40,.15)'; g.lineWidth = .8 * px; g.stroke(myIn);
     g.strokeStyle = TM.ink; g.lineWidth = 3.4 * z * px; g.stroke(outPath); g.strokeStyle = TM.line; g.lineWidth = 1.7 * z * px; g.stroke(outPath);
@@ -142,7 +145,7 @@ window.TH = window.TH || {};
     const pulse = calm.matches ? .5 : .5 + .5 * Math.sin(t / 260);
     g.fillStyle = `rgba(255,255,255,${.1 + .26 * pulse})`; g.strokeStyle = '#fff'; g.lineWidth = 2.4 * z * px; for (const id of V.hot) { g.fill(P[id].path); g.stroke(P[id].path); }
     if (V.sel && !wipes[V.sel]) {
-      const p = P[V.sel]; g.save(); g.fillStyle = 'rgba(43,11,90,.45)'; g.fill(p.path); g.translate(0, -5 * px); g.fillStyle = fillOf(V.sel, V.own[V.sel]); g.fill(p.path); if (relief.ok) { const b = CH.box; g.save(); g.clip(p.path); g.drawImage(relief, b[0], b[1], b[2] - b[0], b[3] - b[1]); g.restore(); }
+      const p = P[V.sel]; g.save(); g.fillStyle = 'rgba(43,11,90,.45)'; g.fill(p.path); g.translate(0, -5 * px); g.fillStyle = fillOf(V.sel, V.own[V.sel]); g.fill(p.path);
       g.strokeStyle = TM.ink; g.lineWidth = 6.5 * px; g.stroke(p.path); g.strokeStyle = '#ffe600'; g.lineWidth = 3.6 * px; g.stroke(p.path); g.restore();
     }
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(textCv, qx, qy); g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -152,20 +155,20 @@ window.TH = window.TH || {};
   const CASTLE = new Path2D('M-9 7V-6h3v3h2.500v-3h3v3h1v-3h3v3H6v-3h3V7z');
   function labels() {
     const used = [], hit = r => used.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1]), nMe = ids.filter(i => V.own[i] === V.me).length;
-    const pri = id => (id === V.sel ? 1e9 : 0) + (V.fresh.has(id) ? 5e8 : 0) + (id === V.me ? 2e8 : 0) + (V.hot.has(id) ? 4e7 : 0) + (V.own[id] === V.me && V.me && !merged(id) ? 2e7 : 0) - (merged(id) ? 1e8 : 0) + (P[id].b[2] - P[id].b[0]) * (P[id].b[3] - P[id].b[1]);
+    const pri = id => (id === V.sel ? 1e9 : 0) + (V.fresh.has(id) ? 5e8 : 0) + (id === V.me || V.nick[id] ? 2e8 : 0) + (V.hot.has(id) ? 4e7 : 0) + (V.own[id] === V.me && V.me && !merged(id) ? 2e7 : 0) - (merged(id) ? 1e8 : 0) + (P[id].b[2] - P[id].b[0]) * (P[id].b[3] - P[id].b[1]);
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     for (const id of [...ids].sort((a, b) => pri(b) - pri(a))) {
       const p = P[id], x = sx(p.x), y = sy(p.y) - (id === V.sel ? 5 : 0); if (x < -60 || x > W + 60 || y < -30 || y > H + 30) continue;
-      const pw = (p.b[2] - p.b[0]) * cam.s, vip = id === V.sel || V.hot.has(id) || V.fresh.has(id), faint = merged(id) && !vip, cap = V.me === id && !V.title && V.own[id] === V.me;
-      let fs = clamp(pw / (p.n.length * .56), 0, clamp(cam.s * 44, 11, 18)); if (vip) fs = Math.max(fs, 12); if (cap) fs = Math.max(fs, 13) * (1 + Math.min(.7, nMe / 60)); if (faint) fs = Math.max(8.5, fs * .86); else if (fs < 9.5) continue;
+      const pw = (p.b[2] - p.b[0]) * cam.s, vip = id === V.sel || V.hot.has(id) || V.fresh.has(id), faint = merged(id) && !vip, nick = V.own[id] === id && V.nick[id], cap = nick || V.me === id && !V.title && V.own[id] === V.me, nm = nick || p.n;
+      let fs = clamp(pw / (p.n.length * .56), 0, clamp(cam.s * 44, 11, 18)); if (vip) fs = Math.max(fs, 12); if (cap) fs = Math.max(fs, 13) * (1 + (V.own[id] === V.me ? Math.min(.7, nMe / 60) : 0)); if (faint) fs = Math.max(8.5, fs * .86); else if (fs < 9.5) continue;
       g.font = `${TM.fw} ${fs.toFixed(1)}px ${TM.font}`;
       /* cephedeki kendi şehirlerinde yalnız asker sayısı kalır, iç bölge sadeleşir */
-      const front = faint && E.S?.fac && E.NB[id].some(n => V.own[n] !== V.me);
-      const w = g.measureText(p.n).width, badge = !V.title && (faint || fs > 9.4) && (cam.s > .2 || vip) && (!faint || front), txt = badge ? fmt(V.troops[id] || 0) : '', bh = fs * 1.12;
+      const front = faint && E.S?.fac && E.NB[id].some(n => V.own[n] !== V.own[id]);
+      const w = g.measureText(nm).width, badge = !V.title && (faint || fs > 9.4) && (cam.s > .2 || vip) && (!faint || front), txt = badge ? fmt(V.troops[id] || 0) : '', bh = fs * 1.12;
       const y0 = badge ? y - bh * .55 : y, r = [x - w / 2 - 1, y0 - fs * .55, x + w / 2 + 1, y0 + fs * .55 + (badge ? bh : 0)];
       if (hit(r)) continue; used.push(r);
-      if (faint) { g.globalAlpha = .42; g.fillStyle = '#fff'; g.fillText(p.n, x, y0); g.globalAlpha = 1; }
-      else { g.lineWidth = fs * .3; g.strokeStyle = TM.ink; g.globalAlpha = .92; g.strokeText(p.n, x, y0); g.globalAlpha = 1; g.fillStyle = '#fff'; g.fillText(p.n, x, y0); }
+      if (faint) { g.globalAlpha = .42; g.fillStyle = '#fff'; g.fillText(nm, x, y0); g.globalAlpha = 1; }
+      else { g.lineWidth = fs * .3; g.strokeStyle = TM.ink; g.globalAlpha = .92; g.strokeText(nm, x, y0); g.globalAlpha = 1; g.fillStyle = '#fff'; g.fillText(nm, x, y0); }
       if (cap) { const c = fs * .7, cy = y0 - fs * .95; g.beginPath(); if (CH.id === 2) star(x, cy - 2, c); else { g.moveTo(x - c, cy + c * .5); g.lineTo(x - c * 1.1, cy - c * .5); g.lineTo(x - c * .45, cy); g.lineTo(x, cy - c * .8); g.lineTo(x + c * .45, cy); g.lineTo(x + c * 1.1, cy - c * .5); g.lineTo(x + c, cy + c * .5); g.closePath(); } g.lineWidth = 3.5; g.strokeStyle = TM.ink; g.stroke(); g.fillStyle = '#ffd400'; g.fill(); }
       else if (V.tier[id] === 2 && !V.title && !faint && cam.s > .2) { g.save(); g.translate(x, y0 - fs * 1.05); g.scale(.72, .72); g.lineWidth = 4; g.strokeStyle = TM.ink; g.stroke(CASTLE); g.fillStyle = '#ffe6ae'; g.fill(CASTLE); g.restore(); }
       if (badge) {

@@ -27,31 +27,31 @@ window.TH = window.TH || {};
   }
 
   function strike(f, pers, D) {
-    const S = E.S, friend = E.allied(f); let best = null; const mine = E.totalTroops(f), tot = {};
+    const S = E.S; let best = null; const mine = E.totalTroops(f), tot = {};
     const seen = new Set();
     for (const s of E.owned(f)) for (const t of E.NB[s]) {
       const o = S.city[t].o; if (o === f || seen.has(t)) continue; seen.add(t);
-      if (o === S.me && (S.turn <= D.grace || friend)) continue;
+      const hum = E.human(o), cx = hum && (S.pl && o !== S.me ? S.pl[o] : S); if (hum && (S.turn <= D.grace || cx.al[f] >= S.turn)) continue;
       const src = E.sources(f, t).filter(i => !S.city[i].a && S.city[i].t > 80); if (!src.length) continue;
-      const ratio = E.atkPower(src, .8) / E.defPower(t); if (ratio < (o === S.me ? Math.max(1.12, pers.r - D.focus * .5) : pers.r)) continue;
-      tot[o] ??= E.totalTroops(o); if (tot[o] > mine * (o === S.me ? 3 + D.focus * 6 : 3)) continue;            /* devle dalaşma */
-      const score = ratio + (E.owned(o).length === 1 ? .35 : 0) + E.base[t].eco / 120 + R() * .4 + (o === S.me ? D.focus + (S.mad[f] >= S.turn ? .6 : 0) : 0);
+      const ratio = E.atkPower(src, .8) / E.defPower(t); if (ratio < (hum ? Math.max(1.12, pers.r - D.focus * .5) : pers.r)) continue;
+      tot[o] ??= E.totalTroops(o); if (tot[o] > mine * (hum ? 3 + D.focus * 6 : 3)) continue;            /* devle dalaşma */
+      const score = ratio + (E.owned(o).length === 1 ? .35 : 0) + E.base[t].eco / 120 + R() * .4 + (hum ? D.focus + (cx.mad[f] >= S.turn ? .6 : 0) : 0);
       if (!best || score > best.score) best = { score, src, t };
     }
-    return best && E.attack(best.src, .8, best.t);
+    if (!best) return null; const go = () => E.attack(best.src, .8, best.t), o = S.city[best.t].o; return S.pl?.[o] && o !== S.me ? E.as(o, go) : go();
   }
 
   TH.AI = {
     play() {
       const S = E.S, D = TH.DIFF[S.diff], events = [];
-      const order = E.ids.filter(f => f !== S.me && E.owned(f).length).sort(() => R() - .5);
+      const order = E.ids.filter(f => !E.human(f) && E.owned(f).length).sort(() => R() - .5);
       for (const f of order) {
         let cities = E.owned(f); if (!cities.length) continue;
         const pers = TH.PERS[S.fac[f].p];
         S.fac[f].m += E.income(f);
         spend(f, cities, pers);
         const tries = 1 + Math.floor(cities.length / 5);
-        for (let k = 0; k < tries; k++) if (R() < pers.h * D.h) { const e = strike(f, pers, D); if (!e) break; events.push(e); if (S.over) return events; }
+        for (let k = 0; k < tries; k++) if (R() < pers.h * D.h) { const e = strike(f, pers, D); if (!e) break; events.push(e); if (S.pl ? S.win : S.over) return events; }
       }
       return events;
     }

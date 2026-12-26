@@ -69,9 +69,9 @@ window.TH = window.TH || {};
   TH.ALLY = [-.18, .2, .05, 0, .15, .1];
   /* Bölümler */
   TH.CHAP = {
-    1: { n: 'Türkiye', map: TH.MAP, city: TH.CITY, img: 'img/kabartma-turkiye.webp', box: [-800, -700, 4800, 2600], side: 'Beyliği', leader: 'Beyi', win: "Türkiye'nin Hâkimi", unit: 'il',
+    1: { n: 'Türkiye', map: TH.MAP, city: TH.CITY, side: 'Beyliği', leader: 'Beyi', win: "Türkiye'nin Hâkimi", unit: 'il',
          seas: [['Karadeniz', 1960, 175], ['Akdeniz', 1330, 1490], ['Ege Denizi', -40, 860]], boats: [[700, 300, 1], [1900, 60, -1], [2900, 170, 1], [90, 1050, 1], [1250, 1580, -1], [2050, 1560, 1]] },
-    2: { n: 'Avrupa', map: TH.MAP2, city: TH.CITY2, img: 'img/kabartma-avrupa.webp', box: [-500, -300, 4600, 3908], side: 'Ordusu', leader: 'komutanı', win: "Avrupa'nın Hâkimi", unit: 'bölge', me: 100, army: 1.25,
+    2: { n: 'Avrupa', map: TH.MAP2, city: TH.CITY2, side: 'Ordusu', leader: 'komutanı', win: "Avrupa'nın Hâkimi", unit: 'bölge', me: 100, army: 1.25,
          seas: [['Akdeniz', 1650, 3330], ['Karadeniz', 3010, 2640], ['Kuzey Denizi', 980, 1560], ['Atlantik', 90, 2050]], boats: [[1150, 3150, 1], [3130, 2520, -1], [900, 1420, 1], [260, 2350, -1], [1660, 1700, 1], [420, 1300, 1]] }
   };
 }
