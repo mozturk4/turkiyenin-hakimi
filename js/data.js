@@ -53,15 +53,25 @@ window.TH = window.TH || {};
     { n: 'Bilgin',    d: 'Teknolojiyle güçlenir.',              w: [3, 3, 1, 4], r: 1.35, h: .30 },
     { n: 'Dengeli',   d: 'Her alana eşit yatırım yapar.',       w: [3, 3, 2, 2], r: 1.30, h: .40 }
   ];
-  /* inc: rakip geliri, h: rakip saldırganlığı, grace: sana saldırılmayan ilk turlar, cap: merkezinin tur başı hazine desteği */
+  /* Zorluk. inc: rakip geliri, rise: sen büyüdükçe rakip gelirinin artışı, army: rakip başlangıç ordusu, h: saldırı isteği,
+     focus: rakiplerin seni hedef alma eğilimi, grace: barış turu, money/troops: başlangıç hazinen ve ek askerin, cap: merkez desteği */
   TH.DIFF = [
-    { n: 'Kolay',  inc: .50, h: .45, grace: 10, money: 1000, troops: 500, cap: 420 },
-    { n: 'Normal', inc: .56, h: .52, grace: 8,  money: 900, troops: 400, cap: 380 },
-    { n: 'Zor',    inc: .68, h: .68, grace: 5,  money: 800, troops: 300, cap: 320 }
+    { n: 'Kolay',  d: 'Rakip orduları zayıf, 10 tur barış, bol altın.',             inc: .50, rise: 0,   army: .85, h: .45, focus: -.3, grace: 10, money: 1100, troops: 500, cap: 480 },
+    { n: 'Normal', d: 'Dengeli rakipler, 7 tur barış. Büyüdükçe direnç artar.',      inc: .60, rise: 1.2, army: 1.0, h: .55, focus: .05, grace: 7,  money: 900,  troops: 380, cap: 400 },
+    { n: 'Zor',    d: 'Güçlü ordular, 5 tur barış. Rakipler sana karşı birleşir.', inc: .66, rise: 2.8, army: 1.12, h: .65, focus: .18, grace: 5,  money: 800,  troops: 320, cap: 375 }
   ];
   /* Oyuncunun seçebileceği renkler */
   TH.COLORS = [
     ['Turkuaz', '#00cfc1'], ['Mor', '#8b2ff5'], ['Fuşya', '#ff2fa8'], ['Turuncu', '#ff8a00'],
     ['Sarı', '#ffd400'], ['Elektrik mavisi', '#1f6bff'], ['Yeşil', '#2fd13a'], ['Mercan', '#ff5147']
   ];
+  /* Beylerin ittifaka yatkınlığı, TH.PERS sırasıyla */
+  TH.ALLY = [-.18, .2, .05, 0, .15, .1];
+  /* Bölümler */
+  TH.CHAP = {
+    1: { n: 'Türkiye', map: TH.MAP, city: TH.CITY, img: 'img/kabartma-turkiye.webp', box: [-800, -700, 4800, 2600], side: 'Beyliği', leader: 'Beyi', win: "Türkiye'nin Hâkimi", unit: 'il',
+         seas: [['Karadeniz', 1960, 175], ['Akdeniz', 1330, 1490], ['Ege Denizi', -40, 860]], boats: [[700, 300, 1], [1900, 60, -1], [2900, 170, 1], [90, 1050, 1], [1250, 1580, -1], [2050, 1560, 1]] },
+    2: { n: 'Avrupa', map: TH.MAP2, city: TH.CITY2, img: 'img/kabartma-avrupa.webp', box: [-500, -300, 4600, 3908], side: 'Ordusu', leader: 'komutanı', win: "Avrupa'nın Hâkimi", unit: 'bölge', me: 100, army: 1.25,
+         seas: [['Akdeniz', 1650, 3330], ['Karadeniz', 3010, 2640], ['Kuzey Denizi', 980, 1560], ['Atlantik', 90, 2050]], boats: [[1150, 3150, 1], [3130, 2520, -1], [900, 1420, 1], [260, 2350, -1], [1660, 1700, 1], [420, 1300, 1]] }
+  };
 }

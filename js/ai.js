@@ -27,15 +27,15 @@ window.TH = window.TH || {};
   }
 
   function strike(f, pers, D) {
-    const S = E.S; let best = null; const mine = E.totalTroops(f), tot = {};
+    const S = E.S, friend = E.allied(f); let best = null; const mine = E.totalTroops(f), tot = {};
     const seen = new Set();
     for (const s of E.owned(f)) for (const t of E.NB[s]) {
       const o = S.city[t].o; if (o === f || seen.has(t)) continue; seen.add(t);
-      if (o === S.me && S.turn <= D.grace) continue;
+      if (o === S.me && (S.turn <= D.grace || friend)) continue;
       const src = E.sources(f, t).filter(i => !S.city[i].a && S.city[i].t > 80); if (!src.length) continue;
-      const ratio = E.atkPower(src, .8) / E.defPower(t); if (ratio < pers.r) continue;
-      tot[o] ??= E.totalTroops(o); if (tot[o] > mine * 3) continue;            /* devle dalaşma */
-      const score = ratio + (E.owned(o).length === 1 ? .35 : 0) + E.base[t].eco / 120 + R() * .4;
+      const ratio = E.atkPower(src, .8) / E.defPower(t); if (ratio < (o === S.me ? Math.max(1.12, pers.r - D.focus * .5) : pers.r)) continue;
+      tot[o] ??= E.totalTroops(o); if (tot[o] > mine * (o === S.me ? 3 + D.focus * 6 : 3)) continue;            /* devle dalaşma */
+      const score = ratio + (E.owned(o).length === 1 ? .35 : 0) + E.base[t].eco / 120 + R() * .4 + (o === S.me ? D.focus + (S.mad[f] >= S.turn ? .6 : 0) : 0);
       if (!best || score > best.score) best = { score, src, t };
     }
     return best && E.attack(best.src, .8, best.t);
