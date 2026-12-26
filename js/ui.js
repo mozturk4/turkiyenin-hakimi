@@ -25,7 +25,7 @@
   /* ---- Üst panel ---- */
   function hud() {
     const S = E.S, me = S.me, n = E.owned(me).length, pct = (n / E.ids.length * 100).toFixed(1).replace('.', ',');
-    $('h-name').textContent = S.pl ? E.nm(me) : P[me].n; if (S.pl) TH.Online.strip(); else $('h-turn').textContent = `Tur ${S.turn}`; $('h-gold').textContent = nf(S.fac[me].m); $('h-inc').textContent = '+' + nf(E.income(me));
+    $('h-name').textContent = S.pl ? E.nm(me) : P[me].n; $('b-online').hidden = !!S.pl; if (S.pl) TH.Online.strip(); else $('h-turn').textContent = `Tur ${S.turn}`; $('h-gold').textContent = nf(S.fac[me].m); $('h-inc').textContent = '+' + nf(E.income(me));
     $('h-army').textContent = nf(E.totalTroops(me)); $('h-city').textContent = `${n}/${E.ids.length}`; $('dom-fill').style.width = n / E.ids.length * 100 + '%'; $('dom-txt').textContent = `${E.ids.length} ${E.CH.id === 2 ? 'bölgenin' : 'ilin'} ${inin(n)} kontrolünde: %${pct} hâkimiyet`; if (S.pl) { $('dom-fill').style.width = Math.min(100, n / S.goal * 100) + '%'; $('dom-txt').textContent = `Hedef ${S.goal} il: ${n} tanesi senin`; }
     $('b-tech').textContent = `Teknoloji ${S.fac[me].k}`; $('b-tech').dataset.k = S.fac[me].k;
     const can = !busy && E.owned(me).some(c => !S.city[c].a && S.city[c].t > 50 && E.targets(c).some(t => E.atkPower([c], .9, t) > E.defPower(t) * .95)); $('b-end').classList.toggle('go', !busy && !can && !(S.pl && TH.Net.me?.nx));
@@ -202,10 +202,10 @@
   function setup() {
     if (TH.Net.lobby) { TH.Online.lobby(); return; }
     document.documentElement.style.setProperty('--me', TH.COLORS[st.color][1]); const id = st.me;
-    $('setup').innerHTML = `<div class="seg two" role="group" aria-label="Bölüm"><button data-act="chap" data-n="1" aria-pressed="${st.ch === 1}">1. Bölüm: Türkiye</button><button data-act="chap" data-n="2" aria-pressed="${st.ch === 2}">${prog.av ? '' : ic('lock')}2. Bölüm: Avrupa</button></div><div class="half"><div class="pickc"><i>${ic('crown')}</i><div style="flex:1"><h2>${P[id].n}</h2><p>${pop(E.base[id].pop)} nüfus, ${E.NB[id].length} komşu, ${hard(id)}</p></div>
+    $('setup').innerHTML = `<button class="btn violet wide" data-act="online">${ic('people')}Arkadaşlarınla online oyna</button><div class="seg two" role="group" aria-label="Bölüm"><button data-act="chap" data-n="1" aria-pressed="${st.ch === 1}">1. Bölüm: Türkiye</button><button data-act="chap" data-n="2" aria-pressed="${st.ch === 2}">${prog.av ? '' : ic('lock')}2. Bölüm: Avrupa</button></div><div class="half"><div class="pickc"><i>${ic('crown')}</i><div style="flex:1"><h2>${P[id].n}</h2><p>${pop(E.base[id].pop)} nüfus, ${E.NB[id].length} komşu, ${hard(id)}</p></div>
       ${st.ch === 2 ? '' : `<button class="ic" data-act="find" aria-label="Şehir bul">${ic('find')}</button><button class="ic" data-act="rand" aria-label="Rastgele şehir">${ic('dice')}</button>`}</div>${perk(id)}</div>
       <div class="half"><div class="sw" role="group" aria-label="Rengin">${TH.COLORS.map((c, i) => `<button data-act="col" data-n="${i}" style="background:${c[1]}" aria-label="${c[0]}" aria-pressed="${i === st.color}"></button>`).join('')}</div>
-      <div class="seg" role="group" aria-label="Zorluk">${TH.DIFF.map((d, i) => `<button data-act="dif" data-n="${i}" aria-pressed="${i === st.diff}">${d.n}</button>`).join('')}</div><p class="note" id="dnote">${TH.DIFF[st.diff].d}</p><button class="btn orange" id="go" data-act="go">${st.ch === 2 ? 'Avrupa seferini başlat' : P[id].n + ' ile başla'}</button></div><button class="btn violet wide" data-act="online">${ic('people')}Arkadaşlarınla online oyna</button>`;
+      <div class="seg" role="group" aria-label="Zorluk">${TH.DIFF.map((d, i) => `<button data-act="dif" data-n="${i}" aria-pressed="${i === st.diff}">${d.n}</button>`).join('')}</div><p class="note" id="dnote">${TH.DIFF[st.diff].d}</p><button class="btn orange" id="go" data-act="go">${st.ch === 2 ? 'Avrupa seferini başlat' : P[id].n + ' ile başla'}</button></div>`;
     V.V.me = id; V.palette({ [id]: st.color }); for (const i of E.ids) V.V.own[i] = i; V.select(id); V.sync0(); pads();
   }
   V.sync0 = () => { const s = E.S; E.S = { city: Object.fromEntries(E.ids.map(i => [i, { o: i, t: 0 }])) }; V.sync(); E.S = s; };
